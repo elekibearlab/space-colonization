@@ -50,7 +50,7 @@ core  →  data  →  view2d / view3d  →  App
 ## 状態
 
 - 再生中・速さ・数値・表示など UI に出す値は、各画面の React state に置く。
-- 毎フレーム変わるもの（木・皿・描いた本数）は React state に入れず、`use***Scene` の ref に持つ。描画ループも React の外で回す。
+- 毎フレーム変わるもの（木・描いた本数）は React state に入れず、`use***Scene` の ref に持つ。描画ループも React の外で回す。
 - 画面の文字の決まり（`t({ ja, en })`・`?lang=en`・iframe の中では切り替えを出さない）は game-of-life と同じ。
 
 ## 命名・コメント・書式
