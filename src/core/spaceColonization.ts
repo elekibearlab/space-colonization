@@ -171,7 +171,9 @@ export function step(tree: Tree, params: Params): number {
   if (!tree.reached && alive.length > 0 && pullCount.every((n) => n === 0)) {
     return growTrunk(tree, length);
   }
-  tree.reached = true;
+  if (pullCount.some((n) => n > 0)) {
+    tree.reached = true;
+  }
   for (let i = 0; i < count && tree.nodes.length < MAX_NODES; i++) {
     if (pullCount[i] === 0) {
       continue;
