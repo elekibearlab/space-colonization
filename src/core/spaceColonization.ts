@@ -113,6 +113,7 @@ export function step(tree: Tree, params: Params): number {
   if (tree.cellSize !== params.influence) {
     rebuildGrid(tree, params.influence);
   }
+
   const { influence, kill, length } = params;
   const reach = tree.dims === 3 ? 1 : 0;
   const count = tree.nodes.length;
@@ -174,6 +175,7 @@ export function step(tree: Tree, params: Params): number {
   if (pullCount.some((n) => n > 0)) {
     tree.reached = true;
   }
+
   for (let i = 0; i < count && tree.nodes.length < MAX_NODES; i++) {
     if (pullCount[i] === 0) {
       continue;
@@ -216,6 +218,7 @@ function growTrunk(tree: Tree, length: number): number {
       best = a;
     }
   }
+
   const distance = Math.sqrt(bestSquared) || 1;
   tree.nodes.push({
     x: from.x + ((best.x - from.x) / distance) * length,

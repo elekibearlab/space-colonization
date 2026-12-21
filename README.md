@@ -2,8 +2,8 @@
 
 # Space-Colonization — 2D / 3D
 
-葉や根が伸びる向きを決める点（アトラクタ）を置くと、枝がそこへ向かって分かれながら伸びていくアルゴリズムです。\
-枝が点に届くとその点は消え、点がなくなるまで育ちます。樹木・根・葉脈のような形が、数行のルールから生まれます。\
+葉や根が伸びる向きを決める点（アトラクタ）の配置から、枝分かれを作るアルゴリズムです。\
+枝が点に届くとその点は消え、点がなくなるまで育ちます。これにより、樹木・根・葉脈のような形が、数行のルールから生まれます。\
 画面上部のメニューで 2D・3D を切り替えて遊べます。
 
 - **ブラウザで触る**:
@@ -17,12 +17,12 @@
 ## できること
 
 - **基本の動き**
-  - 点の形のプリセット: 樹冠・傘・根・葉脈・サンゴ・ハート・なぞる（2D のみ。ドラッグで点を置く）
-  - 3D は自動回転・ズーム
+  - プリセット: 樹冠・傘・根・葉脈・サンゴ・ハート
+  - ドラッグで点を置く（2Dのみ）
 - **パラメータ**
   - 影響の半径・消す半径・枝の長さ
-  - シード（同じ種なら同じ木になるので、撮り直しても同じ絵になる）
-  - 色: 樹木・葉脈・根・ネオン（新しく伸びた枝ほど明るく光る）
+  - シード
+  - 色: 樹木・葉脈・根・ネオン
 
 ## 技術構成
 
@@ -48,7 +48,7 @@ npm run dev
 
 表示された URL（通常は `http://localhost:5173/`）をブラウザで開きます。
 
-右上の「JA | EN」を押すか、URL に `?lang=en` を付けると英語で表示します。末尾を `#3d` にすると 3D の画面から開きます。
+右上の「JA | EN」を押すか、URL に `?lang=en` を付けると英語で表示します。
 
 ## フォルダ構成
 
@@ -65,13 +65,13 @@ tests/       テストコード
 
 ## コードの読みどころ
 
-ロジックは `src/core/` にまとまっています。フレームワークや three に依存しない純粋なコードなので、ここを読むと仕組みが分かります。
+ロジックは `src/core/` にまとまっています。フレームワークやライブラリに依存しない純粋なコードなので、ここを読むと仕組みが分かります。
 
-1. **[`src/core/spaceColonization.ts`](src/core/spaceColonization.ts)** — 引き寄せる点 → いちばん近い枝を探す → 平均の向きへ 1 節伸ばす → 近づいた点を消す。2D も 3D も同じコード（2D は z = 0 のまま）
+1. **[`src/core/spaceColonization.ts`](src/core/spaceColonization.ts)** — 引き寄せる点 → いちばん近い枝を探す → 平均の向きへ 1 節伸ばす → 近づいた点を消す。
 2. **[`src/core/params.ts`](src/core/params.ts)** — 影響半径・消す半径・枝の長さ・ノード数の上限
-3. **[`src/data/presets.ts`](src/data/presets.ts)** — 木の形のプリセット（点をどこに撒くか、根をどこに置くか）
-4. **[`src/shared/palette.ts`](src/shared/palette.ts)** — 古い枝と、生まれたばかりの枝の色
-5. **[`src/view2d/scene/useTreeScene.ts`](src/view2d/scene/useTreeScene.ts)**・**[`src/view3d/scene/useTreeScene.ts`](src/view3d/scene/useTreeScene.ts)** — 固定の 1/60 秒で `step` を呼び、増えた枝を描き足す
+3. **[`src/data/presets.ts`](src/data/presets.ts)** — 木の形のプリセット
+4. **[`src/shared/palette.ts`](src/shared/palette.ts)** — 枝の色
+5. **[`src/view2d/scene/useTreeScene.ts`](src/view2d/scene/useTreeScene.ts)**・**[`src/view3d/scene/useTreeScene.ts`](src/view3d/scene/useTreeScene.ts)** — 盤面への描画
 
 木は「枝の節（ノード）」の配列と、「引き寄せる点（アトラクタ）」の配列でできています。\
 `step` は 1 回で次の 2 つをします。
@@ -90,8 +90,7 @@ tree.nodes.push({ x: parent.x + dx * length, /* ... */ parent: i, birth: tree.st
 最初は点が遠すぎて、どの節も引かれないことがあります。そのときだけ `growTrunk` が、いちばん近い点へ幹を伸ばします。\
 近い節を探すときは、節を `influence` の大きさのマス目に分けた `grid` を使うので、全部の節を見ずに済みます。
 
-枝の太さは `branchWeights` で決めます。「その節の先にぶら下がる節の数」を、親は子より番号が小さいことを使って、後ろから 1 回なぞるだけで数えます。\
-新しい枝が光るのは、`birth`（生まれたステップ）が最近の節だけ色を変えているからです。
+枝の太さは `branchWeights` で決めます。「その節の先にぶら下がる節の数」を、後ろから数えます。
 
 ## 参考
 
