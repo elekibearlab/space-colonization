@@ -2,8 +2,8 @@ English | [日本語](README.md)
 
 # Space-Colonization — 2D / 3D
 
-An algorithm where you place points (attractors) that branches grow toward.\
-When a branch reaches a point the point disappears, and the tree keeps growing until no points are left. Trees, roots and leaf veins come out of a few lines of rules.\
+An algorithm that creates branching from the placement of points (attractors), which decide the direction leaves and roots grow in.\
+When a branch reaches a point the point disappears, and the tree keeps growing until no points are left. This way, shapes like trees, roots and leaf veins come out of a few lines of rules.\
 The menu at the top switches between 2D and 3D.
 
 - **Try it in your browser**
@@ -17,12 +17,12 @@ The menu at the top switches between 2D and 3D.
 ## Features
 
 - **Basics**
-  - Shape presets: crown, umbrella, roots, leaf vein, coral, heart, draw (2D only; drag to place points)
-  - 3D has auto-rotate and zoom
+  - Presets: crown, umbrella, roots, leaf vein, coral, heart
+  - Drag to place points (2D only)
 - **Parameters**
   - Influence radius, kill radius and branch length
-  - Seed (the same seed grows the same tree, so a retake looks identical)
-  - Colors: tree, leaf vein, root, neon (newly grown branches glow)
+  - Seed
+  - Colors: tree, leaf vein, root, neon
 
 ## Tech stack
 
@@ -48,7 +48,7 @@ npm run dev
 
 Open the URL shown (usually `http://localhost:5173/`) in your browser.
 
-Press "JA | EN" at the top right, or add `?lang=en` to the URL, to switch to English. Add `#3d` at the end to open the 3D screen.
+Press "JA | EN" at the top right, or add `?lang=en` to the URL, to switch to English.
 
 ## Folders
 
@@ -65,33 +65,45 @@ tests/       Tests
 
 ## Where to read
 
-The logic is in `src/core/`. It doesn't depend on any framework or on three, so reading it shows how it all works.
+The logic is in `src/core/`. It is pure code that doesn't depend on any framework or library, so reading it shows how it all works.
 
-1. **[`src/core/spaceColonization.ts`](src/core/spaceColonization.ts)** — attracting points → find the nearest branch → grow one piece toward the average direction → remove the points that were reached. 2D and 3D use the same code (2D keeps z = 0)
+1. **[`src/core/spaceColonization.ts`](src/core/spaceColonization.ts)** — attracting points → find the nearest branch → grow one piece toward the average direction → remove the points that were reached
 2. **[`src/core/params.ts`](src/core/params.ts)** — influence radius, kill radius, branch length and the node limit
-3. **[`src/data/presets.ts`](src/data/presets.ts)** — tree shape presets (where the points are scattered, where the root is)
-4. **[`src/shared/palette.ts`](src/shared/palette.ts)** — colors for old branches and for new ones
-5. **[`src/view2d/scene/useTreeScene.ts`](src/view2d/scene/useTreeScene.ts)** and **[`src/view3d/scene/useTreeScene.ts`](src/view3d/scene/useTreeScene.ts)** — call `step` at a fixed 1/60 s and draw the new branches
+3. **[`src/data/presets.ts`](src/data/presets.ts)** — tree shape presets
+4. **[`src/shared/palette.ts`](src/shared/palette.ts)** — branch colors
+5. **[`src/view2d/scene/useTreeScene.ts`](src/view2d/scene/useTreeScene.ts)** and **[`src/view3d/scene/useTreeScene.ts`](src/view3d/scene/useTreeScene.ts)** — drawing on the board
 
 A tree is an array of branch pieces (nodes) and an array of attracting points (attractors).\
 One `step` does these two things.
 
 ```ts
-// 1. Each attractor looks for the nearest node within the influence radius.
-//    Closer than `kill`: it is eaten. Otherwise it pulls that node toward itself.
-pullX[nearest] += (a.x - node.x) / distance;   // add up unit direction vectors
-pullCount[nearest]++;
+// 1. Each attractor pulls the nearest node within the influence radius (nearest)
+for (const a of tree.attractors) {
+  // … find nearest. If no node is within the radius, keep the point and move on
+  if (nearestSquared < kill * kill) {
+    continue; // a branch has reached it, so the point disappears
+  }
+  pullX[nearest] += (a.x - node.x) / distance; // add up unit direction vectors
+  pullCount[nearest]++;
+  alive.push(a);
+}
+tree.attractors = alive; // keep only the remaining points
 
 // 2. A pulled node grows `length` toward the average direction (with a little random)
-const dx = pullX[i] / pullCount[i] + (tree.random() - 0.5) * JITTER;
-tree.nodes.push({ x: parent.x + dx * length, /* ... */ parent: i, birth: tree.steps });
+for (let i = 0; i < count; i++) {
+  if (pullCount[i] === 0) {
+    continue;
+  }
+  let dx = pullX[i] / pullCount[i] + (tree.random() - 0.5) * JITTER;
+  // … scale the direction to length 1
+  tree.nodes.push({ x: parent.x + dx * length, /* y, z */ parent: i, birth: tree.steps });
+}
 ```
 
 At the start the points can be so far away that no node is pulled. Only then, `growTrunk` grows the trunk toward the nearest point.\
 To find the nearest node, it uses `grid`, which sorts the nodes into cells as large as `influence`, so it does not have to look at every node.
 
-The branch thickness comes from `branchWeights`. It counts the nodes hanging beyond each node in one pass from the end, because a parent always has a smaller index than its children.\
-New branches glow because the screen changes the color of the nodes whose `birth` (the step they were made in) is recent.
+The branch thickness comes from `branchWeights`. It counts the nodes hanging beyond each node, starting from the end.
 
 ## References
 

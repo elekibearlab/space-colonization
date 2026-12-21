@@ -77,14 +77,27 @@ tests/       テストコード
 `step` は 1 回で次の 2 つをします。
 
 ```ts
-// 1. 各アトラクタは、影響半径の中でいちばん近い節を 1 つ探す
-//    kill より近ければ食べられて消える。そうでなければ、その節を自分の方へ引く
-pullX[nearest] += (a.x - node.x) / distance;   // 向きの単位ベクトルを足していく
-pullCount[nearest]++;
+// 1. 各アトラクタは、影響半径の中でいちばん近い節（nearest）を引く
+for (const a of tree.attractors) {
+  // … nearest を探す。半径の中に節がなければ、点を残して次へ
+  if (nearestSquared < kill * kill) {
+    continue; // 枝が届いたので、点を消す
+  }
+  pullX[nearest] += (a.x - node.x) / distance; // 向きの単位ベクトルを足していく
+  pullCount[nearest]++;
+  alive.push(a);
+}
+tree.attractors = alive; // 残った点だけにする
 
-// 2. 引かれた節は、引かれた向きの平均へ、length だけ伸びる（少しだけランダムを混ぜる）
-const dx = pullX[i] / pullCount[i] + (tree.random() - 0.5) * JITTER;
-tree.nodes.push({ x: parent.x + dx * length, /* ... */ parent: i, birth: tree.steps });
+// 2. 引かれた節は、向きの平均へ length だけ伸びる（少しだけランダムを混ぜる）
+for (let i = 0; i < count; i++) {
+  if (pullCount[i] === 0) {
+    continue;
+  }
+  let dx = pullX[i] / pullCount[i] + (tree.random() - 0.5) * JITTER;
+  // … 長さを 1 にそろえる
+  tree.nodes.push({ x: parent.x + dx * length, /* y, z */ parent: i, birth: tree.steps });
+}
 ```
 
 最初は点が遠すぎて、どの節も引かれないことがあります。そのときだけ `growTrunk` が、いちばん近い点へ幹を伸ばします。\
